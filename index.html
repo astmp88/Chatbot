@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Qwen3 · Botanical Chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --cream:    #f7f0e2;
+  --parchment:#ede4cc;
+  --red:      #8b1c1c;
+  --red-dark: #5c1010;
+  --red-light:#c04040;
+  --green:    #3d5227;
+  --green-mid:#5a7a38;
+  --green-lt: #8aaa60;
+  --gold:     #b08030;
+  --gold-lt:  #d4a84b;
+  --ink:      #2a1a0e;
+  --ink-soft: #4a3520;
+  --border:   #c8a86a;
+  --shadow:   rgba(90,40,10,0.18);
+  --serif:    'Playfair Display', Georgia, serif;
+  --body:     'Crimson Text', Georgia, serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background-color: var(--parchment);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cg fill='none' stroke='%23b08030' stroke-opacity='0.13' stroke-width='1'%3E%3Cellipse cx='60' cy='20' rx='8' ry='12'/%3E%3Cellipse cx='60' cy='100' rx='8' ry='12'/%3E%3Cellipse cx='20' cy='60' rx='12' ry='8'/%3E%3Cellipse cx='100' cy='60' rx='12' ry='8'/%3E%3Cpath d='M60 32 Q75 50 60 60 Q45 50 60 32Z'/%3E%3Cpath d='M60 88 Q75 70 60 60 Q45 70 60 88Z'/%3E%3Cpath d='M32 60 Q50 45 60 60 Q50 75 32 60Z'/%3E%3Cpath d='M88 60 Q70 45 60 60 Q70 75 88 60Z'/%3E%3Ccircle cx='60' cy='60' r='4'/%3E%3Ccircle cx='60' cy='4' r='2.5'/%3E%3Ccircle cx='60' cy='116' r='2.5'/%3E%3Ccircle cx='4' cy='60' r='2.5'/%3E%3Ccircle cx='116' cy='60' r='2.5'/%3E%3C/g%3E%3C/svg%3E");
+  color: var(--ink);
+  font-family: var(--body);
+  font-size: 16px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  border: 10px solid transparent;
+  border-image: repeating-linear-gradient(
+    90deg,
+    var(--red) 0px, var(--red) 6px,
+    var(--gold) 6px, var(--gold) 10px,
+    var(--green) 10px, var(--green) 16px,
+    var(--gold) 16px, var(--gold) 20px
+  ) 10;
+  z-index: 100;
+}
+
+/* ── Header ───────────────────────────────────── */
+header {
+  background: var(--red-dark);
+  border-bottom: 3px solid var(--gold);
+  padding: 0 24px;
+  flex-shrink: 0;
+}
+
+.header-ornament {
+  text-align: center;
+  font-size: 10px;
+  color: var(--gold-lt);
+  opacity: 0.55;
+  letter-spacing: 5px;
+  padding: 4px 0 2px;
+}
+
+.header-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0 6px;
+  gap: 16px;
+}
+
+.logo-title {
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--cream);
+  letter-spacing: 0.06em;
+  line-height: 1;
+}
+.logo-title em { color: var(--gold-lt); font-style: italic; }
+.logo-sub {
+  font-family: var(--body);
+  font-size: 11px;
+  color: var(--gold-lt);
+  opacity: 0.65;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.config-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  max-width: 400px;
+}
+
+.config-label {
+  font-family: var(--serif);
+  font-size: 11px;
+  color: var(--gold-lt);
+  white-space: nowrap;
+  font-style: italic;
+}
+
+.url-field {
+  flex: 1;
+  background: rgba(247,240,226,0.1);
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  padding: 6px 10px;
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  color: var(--cream);
+  outline: none;
+  min-width: 0;
+  transition: all 0.15s;
+}
+.url-field:focus { background: rgba(247,240,226,0.17); border-color: var(--gold-lt); }
+.url-field::placeholder { color: rgba(247,240,226,0.28); }
+
+.right-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mode-toggle {
+  display: flex;
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.mode-toggle button {
+  font-family: var(--serif);
+  font-size: 11px;
+  padding: 5px 14px;
+  border: none;
+  background: transparent;
+  color: rgba(247,240,226,0.45);
+  cursor: pointer;
+  letter-spacing: 0.07em;
+  transition: all 0.15s;
+}
+.mode-toggle button + button { border-left: 1px solid var(--gold); }
+.mode-toggle button.active {
+  background: var(--gold);
+  color: var(--red-dark);
+  font-weight: 600;
+}
+
+.status-pill {
+  font-family: var(--body);
+  font-size: 11px;
+  padding: 3px 12px;
+  border-radius: 20px;
+  border: 1px solid;
+  font-style: italic;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.status-pill.idle { border-color: rgba(176,128,48,0.35); color: rgba(247,240,226,0.4); }
+.status-pill.ok   { border-color: var(--green-lt); color: var(--green-lt); }
+.status-pill.err  { border-color: #e08080; color: #e08080; }
+.status-pill.busy { border-color: var(--gold-lt); color: var(--gold-lt); }
+
+/* ── Chat ─────────────────────────────────────── */
+#chat {
+  flex: 1;
+  overflow-y: auto;
+  padding: 28px 20px;
+  scroll-behavior: smooth;
+}
+#chat::-webkit-scrollbar { width: 6px; }
+#chat::-webkit-scrollbar-track { background: rgba(176,128,48,0.07); }
+#chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+.message-row {
+  display: flex;
+  gap: 14px;
+  max-width: 760px;
+  margin: 0 auto 20px;
+  width: 100%;
+  animation: rise 0.3s ease;
+}
+.message-row.user { flex-direction: row-reverse; }
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.avatar {
+  width: 38px; height: 38px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 4px;
+  font-family: var(--serif);
+  font-size: 12px;
+  font-weight: 700;
+  border: 2px solid var(--gold);
+}
+.avatar.user { background: var(--red-dark); color: var(--cream); }
+.avatar.bot  { background: var(--green);    color: var(--cream); }
+
+.bubble {
+  padding: 14px 18px;
+  max-width: calc(100% - 56px);
+  font-size: 16px;
+  line-height: 1.8;
+  word-break: break-word;
+  font-family: var(--body);
+  position: relative;
+}
+
+.bubble::before, .bubble::after {
+  content: '✦';
+  position: absolute;
+  font-size: 7px;
+  color: var(--gold);
+  opacity: 0.55;
+}
+.bubble::before { top: 5px; left: 7px; }
+.bubble::after  { bottom: 5px; right: 7px; }
+
+.bubble.user {
+  background: linear-gradient(135deg, #f9eedc 0%, #f2e3c5 100%);
+  border: 1px solid var(--border);
+  border-right: 3px solid var(--red);
+  color: var(--ink);
+  box-shadow: 2px 2px 8px var(--shadow);
+}
+.bubble.bot {
+  background: linear-gradient(135deg, #faf6ee 0%, #f4ecda 100%);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+  color: var(--ink-soft);
+  box-shadow: 2px 2px 8px var(--shadow);
+}
+
+.cursor {
+  display: inline-block;
+  width: 2px; height: 16px;
+  background: var(--green);
+  margin-left: 2px;
+  vertical-align: middle;
+  animation: blink 0.9s step-start infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+/* ── Empty state ──────────────────────────────── */
+#empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  gap: 14px;
+  text-align: center;
+}
+.empty-icon { font-size: 52px; animation: float 3s ease-in-out infinite; }
+@keyframes float {
+  0%,100% { transform: translateY(0); }
+  50%      { transform: translateY(-7px); }
+}
+.empty-title {
+  font-family: var(--serif);
+  font-size: 28px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--red-dark);
+}
+.empty-rule {
+  width: 220px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+.empty-sub {
+  font-family: var(--body);
+  font-size: 15px;
+  color: var(--ink-soft);
+  opacity: 0.68;
+  font-style: italic;
+  max-width: 360px;
+  line-height: 1.7;
+}
+
+/* ── Footer ───────────────────────────────────── */
+footer {
+  background: var(--red-dark);
+  border-top: 3px solid var(--gold);
+  padding: 12px 20px 14px;
+  flex-shrink: 0;
+}
+footer .header-ornament { margin-bottom: 10px; }
+
+.input-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+#user-input {
+  flex: 1;
+  background: rgba(247,240,226,0.1);
+  border: 1px solid var(--gold);
+  border-radius: 3px;
+  padding: 11px 16px;
+  font-family: var(--body);
+  font-size: 16px;
+  color: var(--cream);
+  outline: none;
+  resize: none;
+  min-height: 48px;
+  max-height: 140px;
+  line-height: 1.5;
+  transition: all 0.15s;
+}
+#user-input:focus { border-color: var(--gold-lt); background: rgba(247,240,226,0.17); }
+#user-input::placeholder { color: rgba(247,240,226,0.28); font-style: italic; }
+
+#send-btn {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  background: var(--gold);
+  color: var(--red-dark);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-family: var(--serif);
+  font-size: 22px;
+  font-weight: 700;
+  transition: all 0.15s;
+}
+#send-btn:hover    { background: var(--gold-lt); transform: scale(1.07); }
+#send-btn:active   { transform: scale(0.97); }
+#send-btn:disabled { background: rgba(176,128,48,0.25); border-color: rgba(176,128,48,0.25); color: rgba(247,240,226,0.25); cursor: not-allowed; transform: none; }
+
+.footer-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 760px;
+  margin: 8px auto 0;
+}
+.footer-hint { font-family: var(--body); font-size: 11px; color: rgba(247,240,226,0.3); font-style: italic; }
+
+#clear-btn {
+  font-family: var(--serif);
+  font-size: 11px;
+  font-style: italic;
+  color: rgba(247,240,226,0.38);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.15s;
+  letter-spacing: 0.04em;
+}
+#clear-btn:hover { color: #e09090; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-ornament">❧ ✦ ❧ ✦ ❧ ✦ ❧ ✦ ❧ ✦ ❧ ✦ ❧ ✦ ❧</div>
+  <div class="header-main">
+    <div>
+      <div class="logo-title">Qwen<em>3</em></div>
+      <div class="logo-sub">Botanical Intelligence</div>
+    </div>
+
+    <div class="config-area">
+      <span class="config-label">Backend ↝</span>
+      <input class="url-field" id="api-url" type="text" placeholder="https://xxxx.trycloudflare.com"/>
+    </div>
+
+    <div class="right-controls">
+      <div class="mode-toggle">
+        <button id="btn-generate" onclick="setMode('generate')">Full</button>
+        <button id="btn-stream"   onclick="setMode('stream')">Stream</button>
+      </div>
+      <span class="status-pill idle" id="status">idle</span>
+    </div>
+  </div>
+</header>
+
+<div id="chat">
+  <div id="empty-state">
+    <div class="empty-icon">🌹</div>
+    <div class="empty-title">Begin your discourse</div>
+    <div class="empty-rule"></div>
+    <div class="empty-sub">
+      Paste your Cloudflare tunnel URL above,<br/>
+      then compose your first message below.<br/>
+      Your conversation is remembered throughout.
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="header-ornament">❧ ✦ ❧ ✦ ❧ ✦ ❧ ✦ ❧ ✦ ❧ ✦ ❧ ✦ ❧</div>
+  <div class="input-row">
+    <textarea id="user-input" placeholder="Compose your message…" rows="1"></textarea>
+    <button id="send-btn" onclick="sendMessage()">✦</button>
+  </div>
+  <div class="footer-meta">
+    <span class="footer-hint">Enter to send · Shift+Enter for new line</span>
+    <button id="clear-btn" onclick="clearHistory()">✦ Clear conversation</button>
+  </div>
+</footer>
+
+<script>
+let history = [];
+let mode    = 'stream';
+let busy    = false;
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-generate').classList.toggle('active', m === 'generate');
+  document.getElementById('btn-stream').classList.toggle('active',   m === 'stream');
+}
+setMode('stream');
+
+function setStatus(text, cls) {
+  const el = document.getElementById('status');
+  el.textContent = text;
+  el.className   = `status-pill ${cls}`;
+}
+
+function getBaseUrl() {
+  return document.getElementById('api-url').value.trim().replace(/\/$/, '');
+}
+
+function hideEmpty() {
+  const el = document.getElementById('empty-state');
+  if (el) el.remove();
+}
+
+function appendMessage(role, content = '') {
+  hideEmpty();
+  const chat = document.getElementById('chat');
+  const row  = document.createElement('div');
+  row.className = `message-row ${role}`;
+
+  const av = document.createElement('div');
+  av.className  = `avatar ${role}`;
+  av.textContent = role === 'user' ? 'You' : 'AI';
+
+  const bub = document.createElement('div');
+  bub.className = `bubble ${role}`;
+  bub.textContent = content;
+
+  row.appendChild(av);
+  row.appendChild(bub);
+  chat.appendChild(row);
+  chat.scrollTop = chat.scrollHeight;
+  return bub;
+}
+
+function autoResize(ta) {
+  ta.style.height = 'auto';
+  ta.style.height = Math.min(ta.scrollHeight, 140) + 'px';
+}
+
+async function sendMessage() {
+  const input   = document.getElementById('user-input');
+  const text    = input.value.trim();
+  if (!text || busy) return;
+
+  const baseUrl = getBaseUrl();
+  if (!baseUrl) { alert('Please paste your Cloudflare URL first!'); return; }
+
+  appendMessage('user', text);
+  history.push({ role: 'user', content: text });
+  input.value = '';
+  input.style.height = 'auto';
+  document.getElementById('send-btn').disabled = true;
+  busy = true;
+  setStatus('thinking…', 'busy');
+
+  try {
+    if (mode === 'stream') await sendStream(baseUrl);
+    else await sendGenerate(baseUrl);
+    setStatus('done', 'ok');
+  } catch(err) {
+    console.error(err);
+    appendMessage('bot', `❌ ${err.message}`);
+    setStatus('error', 'err');
+  } finally {
+    document.getElementById('send-btn').disabled = false;
+    busy = false;
+  }
+}
+
+async function sendGenerate(baseUrl) {
+  setStatus('generating…', 'busy');
+  const res = await fetch(`${baseUrl}/generate`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ messages: history })
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const data  = await res.json();
+  const reply = data.response;
+  appendMessage('bot', reply);
+  history.push({ role: 'assistant', content: reply });
+}
+
+async function sendStream(baseUrl) {
+  setStatus('writing…', 'busy');
+  const res = await fetch(`${baseUrl}/stream`, {
+    method:  'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body:    JSON.stringify({ messages: history })
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+  const bubble  = appendMessage('bot', '');
+  const cursor  = document.createElement('span');
+  cursor.className = 'cursor';
+  bubble.appendChild(cursor);
+
+  const reader  = res.body.getReader();
+  const decoder = new TextDecoder();
+  let fullText  = '';
+  let leftover  = '';
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    const chunk = leftover + decoder.decode(value, { stream: true });
+    const lines = chunk.split('\n');
+    leftover    = lines.pop();
+
+    for (const line of lines) {
+      if (!line.startsWith('data: ')) continue;
+      const payload = line.slice(6).trim();
+      if (payload === '[DONE]') break;
+      try {
+        const { token } = JSON.parse(payload);
+        fullText += token;
+        bubble.textContent = fullText;
+        bubble.appendChild(cursor);
+        document.getElementById('chat').scrollTop = 9999;
+      } catch {}
+    }
+  }
+
+  cursor.remove();
+  bubble.textContent = fullText;
+  history.push({ role: 'assistant', content: fullText });
+}
+
+function clearHistory() {
+  history = [];
+  document.getElementById('chat').innerHTML = `
+    <div id="empty-state">
+      <div class="empty-icon">🌿</div>
+      <div class="empty-title">A fresh beginning</div>
+      <div class="empty-rule"></div>
+      <div class="empty-sub">The garden is ready for new conversations.</div>
+    </div>`;
+  setStatus('idle', 'idle');
+}
+
+document.getElementById('user-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+document.getElementById('user-input').addEventListener('input', function() {
+  autoResize(this);
+});
+</script>
+</body>
+</html>
